@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Followers Pro - Official</title>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+    
+    <style>
+        :root { --glass: rgba(255, 255, 255, 0.15); --yellow: #FFD700; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; height: 100vh; background: #000; overflow: hidden; }
+        .bg-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: url('https://i.ibb.co/mCXK5Fw7/Picsart-26-01-22-11-43-06-585.png') center/cover; filter: brightness(0.6); z-index: -1; }
+        .app-shell { max-width: 420px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; position: relative; }
+
+        .screen { display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 25px; animation: fadeIn 0.4s ease; box-sizing: border-box; }
+        .active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Custom Animated Alert */
+        #custom-alert {
+            position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
+            width: 85%; max-width: 320px; background: var(--yellow); color: black;
+            padding: 15px; border-radius: 15px; text-align: center; font-weight: bold;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 2000;
+            transition: top 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #custom-alert.show { top: 30px; }
+
+        .glass-card { background: var(--glass); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.2); border-radius: 25px; padding: 20px; width: 100%; box-sizing: border-box; }
+        
+        .history-icon { position: absolute; top: 20px; right: 20px; font-size: 24px; cursor: pointer; background: var(--yellow); border-radius: 50%; width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.3); z-index: 10; border:none; }
+
+        .grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+        .circle-opt { width: 70px; height: 70px; background: #111; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; border: 2px solid transparent; transition: 0.2s; }
+        .selected { background: var(--yellow) !important; color: #000 !important; border-color: white; transform: scale(1.1); }
+
+        input { width: 100%; padding: 15px; margin: 10px 0; border-radius: 12px; border: none; background: white; box-sizing: border-box; outline: none; font-size: 14px; }
+        .btn-main { background: var(--yellow); color: #000; border: none; padding: 15px; border-radius: 10px; font-weight: 800; cursor: pointer; width: 100%; text-transform: uppercase; margin-top: 10px; transition: 0.2s; }
+        .btn-main:active { transform: scale(0.95); }
+
+        /* History Items */
+        .history-list { height: 70vh; overflow-y: auto; width: 100%; scrollbar-width: none; }
+        .history-item { background: rgba(0,0,0,0.6); padding: 15px; border-radius: 15px; margin-bottom: 10px; border-left: 5px solid var(--yellow); }
+        .status-badge { float: right; font-size: 11px; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; font-weight: bold; }
+        .pending { background: #ff9800; color: white; }
+        .done { background: #4caf50; color: white; }
+
+        .loader-wrap { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.9); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:999; }
+        .spinner { width: 40px; height: 40px; border: 4px solid rgba(255,215,0,0.2); border-top-color: var(--yellow); border-radius: 50%; animation: spin 0.8s infinite linear; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div class="bg-overlay"></div>
+<div id="custom-alert">Message here</div>
+
+<div class="loader-wrap" id="loader">
+    <div class="spinner"></div>
+    <h3 style="color:white; margin-top:15px">Verifying...</h3>
+</div>
+
+<div class="app-shell">
+    <div id="login-screen" class="screen active">
+        <div class="glass-card">
+            <h2 style="color:white; text-align:center; margin-bottom:20px">Sign In</h2>
+            <input type="email" id="email" placeholder="Email Address">
+            <input type="password" id="pass" placeholder="Password">
+            <button class="btn-main" onclick="handleLogin()">Login</button>
+        </div>
+    </div>
+
+    <div id="home-screen" class="screen">
+        <button class="history-icon" onclick="showHistory()">📜</button>
+        <h2 style="color:white; width:100%; margin-top:40px">Select Followers</h2>
+        <div class="glass-card">
+            <div class="grid-6">
+                <div class="circle-opt" onclick="setQty(100, 5, this)">100</div>
+                <div class="circle-opt" onclick="setQty(200, 10, this)">200</div>
+                <div class="circle-opt" onclick="setQty(500, 25, this)">500</div>
+                <div class="circle-opt" onclick="setQty(600, 30, this)">600</div>
+                <div class="circle-opt" onclick="setQty(800, 40, this)">800</div>
+                <div class="circle-opt" onclick="setQty(1000, 50, this)">1K</div>
+            </div>
+            <input type="text" id="target-url" placeholder="Instagram Profile Link">
+            <button class="btn-main" onclick="goToPayment()">Continue</button>
+        </div>
+    </div>
+
+    <div id="payment-screen" class="screen">
+        <div class="glass-card" style="text-align: center; color: white;">
+            <h3 id="pay-header">Pay ₹0.00</h3>
+            <div style="background:white; padding:10px; border-radius:15px; display:inline-block; margin-bottom:10px">
+                <img id="qr-code" src="" width="160">
+            </div>
+            <p style="font-size:11px; opacity:0.8">UPI: BHARATPE.8S0Y1W1Z4L61197@fbpe</p>
+            <input type="number" id="utr" placeholder="12 Digit UTR Number" style="text-align:center">
+            <button class="btn-main" onclick="submitOrder()">Submit Payment</button>
+            <p onclick="showScreen('home-screen')" style="cursor:pointer; font-size:12px; margin-top:15px; opacity:0.7">← Cancel</p>
+        </div>
+    </div>
+
+    <div id="history-screen" class="screen">
+        <h2 style="color:white; width:100%">My Orders</h2>
+        <div class="history-list" id="history-content"></div>
+        <button class="btn-main" onclick="showScreen('home-screen')">Back</button>
+    </div>
+</div>
+
+<script>
+// FIREBASE CONFIG
+const firebaseConfig = {
+  apiKey: "AIzaSyBZE8Um6ISx-3gd8aTQ9C_HB4NZGj9VWgw",
+  authDomain: "bharatbay.firebaseapp.com",
+  databaseURL: "https://bharatbay-default-rtdb.firebaseio.com",
+  projectId: "bharatbay",
+  storageBucket: "bharatbay.firebasestorage.app",
+  messagingSenderId: "635445614688",
+  appId: "1:635445614688:web:9413bfcd4f70c9ead00b05"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let selQty = 0, selPrice = 0, userEmail = "";
+
+function showAlert(msg) {
+    const box = document.getElementById('custom-alert');
+    box.innerText = msg;
+    box.classList.add('show');
+    setTimeout(() => { box.classList.remove('show'); }, 3000);
+}
+
+window.onload = function() {
+    const saved = localStorage.getItem("userEmail");
+    if(saved) { userEmail = saved; showScreen('home-screen'); }
+};
+
+function handleLogin() {
+    const mail = document.getElementById('email').value;
+    if(mail.includes("@")) {
+        userEmail = mail;
+        localStorage.setItem("userEmail", mail);
+        showAlert("Login Successful! 👋");
+        showScreen('home-screen');
+    } else { showAlert("Enter a valid email address!"); }
+}
+
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+function setQty(q, p, el) {
+    selQty = q; selPrice = p;
+    document.querySelectorAll('.circle-opt').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+}
+
+function goToPayment() {
+    const urlInput = document.getElementById('target-url').value;
+    if(!selQty) { showAlert("Please select a plan first! ❌"); return; }
+    if(!urlInput) { showAlert("Please enter profile link! 🔗"); return; }
+    if(!urlInput.includes("instagram.com")) { showAlert("Invalid Instagram Link! 🛑"); return; }
+    
+    document.getElementById('pay-header').innerText = "Pay ₹" + selPrice + ".00";
+    document.getElementById('qr-code').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=BHARATPE.8S0Y1W1Z4L61197@fbpe%26am=${selPrice}`;
+    showScreen('payment-screen');
+}
+
+function submitOrder() {
+    const utrVal = document.getElementById('utr').value;
+    if(utrVal.length < 12) { showAlert("Enter 12 digit UTR Number!"); return; }
+
+    document.getElementById('loader').style.display = 'flex';
+    
+    const orderData = {
+        email: userEmail,
+        url: document.getElementById('target-url').value,
+        followers: selQty,
+        amount: selPrice,
+        utr: utrVal,
+        status: "Pending",
+        time: new Date().toLocaleString()
+    };
+
+    db.ref('orders').push(orderData).then(() => {
+        document.getElementById('loader').style.display = 'none';
+        showAlert("Payment Submitted Successfully! ✅");
+        setTimeout(() => showHistory(), 1000);
+    });
+}
+
+function showHistory() {
+    showScreen('history-screen');
+    const container = document.getElementById('history-content');
+    container.innerHTML = "<p style='color:white;text-align:center'>Loading History...</p>";
+
+    db.ref('orders').orderByChild('email').equalTo(userEmail).on('value', (snap) => {
+        container.innerHTML = "";
+        if(!snap.exists()) { container.innerHTML = "<p style='color:white;text-align:center'>No orders yet.</p>"; return; }
+        
+        let orders = [];
+        snap.forEach(c => { orders.push(c.val()); });
+        orders.reverse().forEach(data => {
+            container.innerHTML += `
+                <div class="history-item">
+                    <span class="status-badge ${data.status.toLowerCase()}">${data.status}</span>
+                    <div style="color:var(--yellow); font-weight:bold; font-size:16px">${data.followers} Followers</div>
+                    <div style="color:white; font-size:11px; margin:5px 0">URL: ${data.url.substring(0,35)}...</div>
+                    <div style="color:#aaa; font-size:10px">UTR: ${data.utr} | ${data.time}</div>
+                </div>`;
+        });
+    });
+}
+</script>
+</body>
+</html>
